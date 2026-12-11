@@ -2,6 +2,40 @@
 
 set -euo pipefail
 
+if [[ "${WORKER_MODE:-implement}" == "plan" ]]; then
+    : "${TASK_JSON:?TASK_JSON is required}"
+    : "${GIT_REPO_URL:?GIT_REPO_URL is required}"
+    : "${COPILOT_GITHUB_TOKEN:?COPILOT_GITHUB_TOKEN is required}"
+    # Scope the read-only GitHub token and credential helper to this clone only.
+    if GH_TOKEN="$COPILOT_GITHUB_TOKEN" GIT_TERMINAL_PROMPT=0 \
+        git -c credential.helper= \
+            -c 'credential.https://github.com.helper=!gh auth git-credential' \
+            clone --quiet "$GIT_REPO_URL" "$PROJECT_WORKDIR" >&2; then
+        :
+    else
+        status=$?
+        printf 'Repository clone failed (exit %s).\n' "$status" >&2
+        exit "$status"
+    fi
+    cd "$PROJECT_WORKDIR"
+    base_sha=$(git rev-parse HEAD)
+    git remote remove origin
+    prompt=$(jq -n --argjson issue "$TASK_JSON" '{instruction: "Read the repository and its tests. Return only JSON with task_summary (string), acceptance_criteria (array of strings), proposed_changes (array of strings), implementation_steps (array of strings), verification_steps (array of strings), and blockers (array of strings). Do not modify files or access remote repositories.", issue: $issue}')
+    if plan=$(copilot -p "$prompt"); then
+        :
+    else
+        status=$?
+        printf 'Copilot planning failed (exit %s).\n' "$status" >&2
+        exit "$status"
+    fi
+    if ! printf '%s' "$plan" | jq -e -s 'length == 1 and (.[0] | type == "object")' >/dev/null 2>&1; then
+        printf 'Copilot planning output is not a JSON object.\n' >&2
+        exit 1
+    fi
+    jq -cn --arg sha "$base_sha" --argjson plan "$plan" '{base_sha:$sha,plan:$plan}'
+    exit 0
+fi
+
 echo "Starting the worker script..."
 
 echo "Preparing the environment..."

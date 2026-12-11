@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Create account · NxtGen Collab{% endblock %}
+{% block content %}
+<div class="auth-card mx-auto pt-md-4">
+    <div class="text-center mb-4">
+        <h1 class="h3 mb-2">Join NxtGen Collab</h1>
+        <p class="text-secondary mb-0">Create an account to get started.</p>
+    </div>
+<div class="card">
+    <div class="card-body p-4 p-md-5">
+        <h2 class="h5 mb-4">Create your account</h2>
+        {% if errors %}<div class="alert alert-danger" role="alert"><ul class="mb-0">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+        <form method="post" action="/signup" novalidate>
+            <div class="mb-3"><label class="form-label" for="username">Username</label><input class="form-control" id="username" name="username" type="text" value="{{ username }}" minlength="3" maxlength="50" autocomplete="username" required></div>
+            <div class="mb-3"><label class="form-label" for="email">Email address</label><input class="form-control" id="email" name="email" type="email" value="{{ email }}" autocomplete="email" required></div>
+            <div class="mb-3"><label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required><div class="form-text">Use 8+ characters with an uppercase letter, lowercase letter, and number.</div></div>
+            <div class="mb-3"><label class="form-label" for="confirm_password">Re-enter password</label><input class="form-control" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required></div>
+            <fieldset class="mb-4"><legend class="fs-6">Role</legend><div class="form-check"><input class="form-check-input" id="role-user" name="role" type="radio" value="user" {{ 'checked' if role != 'owner' else '' }}><label class="form-check-label" for="role-user">User <span class="text-secondary">— view projects and issues</span></label></div><div class="form-check"><input class="form-check-input" id="role-owner" name="role" type="radio" value="owner" {{ 'checked' if role == 'owner' else '' }}><label class="form-check-label" for="role-owner">Owner <span class="text-secondary">— manage projects and issues</span></label></div></fieldset>
+            <button class="btn btn-github w-100" type="submit">Create account</button>
+        </form>
+    </div>
+</div>
+<div class="card mt-3"><div class="card-body text-center text-secondary">Already have an account? <a href="/login">Log in</a></div></div>
+</div>
+{% endblock %}

@@ -58,6 +58,7 @@
             color: #656d76;
             font-size: .875rem;
         }
+        .auth-card { max-width: 500px; }
     </style>
 </head>
 <body>
@@ -69,7 +70,16 @@
                 </svg>
                 NxtGen Collab
             </a>
-            <a class="btn btn-github btn-sm ms-auto" href="/projects/new">New project</a>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                {% if current_user %}
+                    <span class="navbar-text small">{{ current_user.username }} · {{ current_user.role.value|title }}</span>
+                    {% if current_user.role.value == 'owner' %}<a class="btn btn-github btn-sm" href="/projects/new">New project</a>{% endif %}
+                    <form method="post" action="/logout"><button class="btn btn-outline-light btn-sm" type="submit">Log out</button></form>
+                {% else %}
+                    <a class="btn btn-outline-light btn-sm" href="/login">Log in</a>
+                    <a class="btn btn-github btn-sm" href="/signup">Sign up</a>
+                {% endif %}
+            </div>
         </div>
     </nav>
     <main class="container py-4">

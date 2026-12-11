@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Log in · NxtGen Collab{% endblock %}
+{% block content %}
+<div class="auth-card mx-auto pt-md-4">
+    <div class="text-center mb-4">
+        <h1 class="h3 mb-2">Log in to NxtGen Collab</h1>
+        <p class="text-secondary mb-0">Access your projects and collaborate with your team.</p>
+    </div>
+<div class="card">
+    <div class="card-body p-4 p-md-5">
+        <h2 class="h5 mb-4">Welcome back</h2>
+        {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+        <form method="post" action="/login" novalidate>
+            <div class="mb-3">
+                <label class="form-label" for="email">Email address</label>
+                <input class="form-control" id="email" name="email" type="email" value="{{ email }}" autocomplete="email" required autofocus>
+            </div>
+            <div class="mb-4">
+                <label class="form-label" for="password">Password</label>
+                <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn-github w-100" type="submit">Log in</button>
+        </form>
+    </div>
+</div>
+<div class="card mt-3"><div class="card-body text-center text-secondary">New to NxtGen Collab? <a href="/signup">Create an account</a></div></div>
+</div>
+{% endblock %}

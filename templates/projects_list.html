@@ -10,7 +10,7 @@
 <div class="card">
     <div class="card-body text-center py-5">
         <p class="mb-3">No projects yet.</p>
-        <a href="/projects/new" class="btn btn-github">Create your first project</a>
+        {% if current_user.role.value == 'owner' %}<a href="/projects/new" class="btn btn-github">Create your first project</a>{% endif %}
     </div>
 </div>
 {% else %}

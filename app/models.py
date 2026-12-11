@@ -12,6 +12,19 @@ class ContributorRole(str, Enum):
     AI_DEVOPS = "AI DevOps"
 
 
+class UserRole(str, Enum):
+    USER = "user"
+    OWNER = "owner"
+
+
+class User(BaseModel):
+    id: int
+    username: str
+    email: str
+    role: UserRole
+    created_at: str
+
+
 class Contributor(BaseModel):
     name: str
     role: ContributorRole
@@ -50,4 +63,13 @@ class JiraIssue(BaseModel):
 
 class JiraAssigneeUpdate(BaseModel):
     account_id: str
+
+
+class ImplementationPlan(BaseModel):
+    task_summary: str = Field(min_length=1)
+    acceptance_criteria: list[str]
+    proposed_changes: list[str]
+    implementation_steps: list[str]
+    verification_steps: list[str]
+    blockers: list[str]
 

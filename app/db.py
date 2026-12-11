@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.models import Project, ProjectCreate, ProjectUpdate
+from app.models import Project, ProjectCreate, ProjectUpdate, User, UserRole
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "projects.db"
 
@@ -42,6 +42,94 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (role IN ('user', 'owner')),
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute("""CREATE TABLE IF NOT EXISTS plan_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            project_id INTEGER NOT NULL, issue_key TEXT NOT NULL,
+            revision INTEGER NOT NULL, issue_snapshot TEXT NOT NULL,
+            repository TEXT NOT NULL, status TEXT NOT NULL,
+            plan_json TEXT, base_sha TEXT, error TEXT,
+            created_at TEXT NOT NULL,
+            UNIQUE(project_id, issue_key, revision)
+        )""")
+
+
+def create_plan_run(project_id: int, issue: dict, repository: str) -> int:
+    with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        revision = conn.execute(
+            "SELECT COALESCE(MAX(revision), 0) + 1 FROM plan_runs WHERE project_id = ? AND issue_key = ?",
+            (project_id, issue["key"]),
+        ).fetchone()[0]
+        cursor = conn.execute(
+            "INSERT INTO plan_runs (project_id, issue_key, revision, issue_snapshot, repository, status, created_at) VALUES (?, ?, ?, ?, ?, 'planning', ?)",
+            (project_id, issue["key"], revision, json.dumps(issue), repository, datetime.now(timezone.utc).isoformat()),
+        )
+        return cursor.lastrowid
+
+
+def finish_plan_run(run_id: int, status: str, plan: dict | None = None, base_sha: str | None = None, error: str | None = None) -> None:
+    with get_conn() as conn:
+        conn.execute("UPDATE plan_runs SET status = ?, plan_json = ?, base_sha = ?, error = ? WHERE id = ?",
+                     (status, json.dumps(plan) if plan is not None else None, base_sha, error, run_id))
+
+
+def latest_plan(project_id: int, issue_key: str) -> dict | None:
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM plan_runs WHERE project_id = ? AND issue_key = ? ORDER BY revision DESC LIMIT 1", (project_id, issue_key)).fetchone()
+    if not row:
+        return None
+    result = dict(row)
+    result["issue_snapshot"] = json.loads(result["issue_snapshot"])
+    result["plan"] = json.loads(result.pop("plan_json")) if result["plan_json"] else None
+    return result
+
+
+def _row_to_user(row: sqlite3.Row) -> User:
+    return User(
+        id=row["id"], username=row["username"], email=row["email"],
+        role=UserRole(row["role"]), created_at=row["created_at"]
+    )
+
+
+def create_user(username: str, email: str, password_hash: str, role: UserRole) -> User:
+    now = datetime.now(timezone.utc).isoformat()
+    with get_conn() as conn:
+        cursor = conn.execute(
+            "INSERT INTO users (username, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)",
+            (username, email, password_hash, role.value, now),
+        )
+    return get_user(cursor.lastrowid)  # type: ignore[return-value]
+
+
+def get_user(user_id: int) -> User | None:
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return _row_to_user(row) if row else None
+
+
+def get_user_by_email(email: str) -> tuple[User, str] | None:
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    return (_row_to_user(row), row["password_hash"]) if row else None
+
+
+def user_exists(username: str, email: str) -> bool:
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT 1 FROM users WHERE username = ? OR email = ?", (username, email)
+        ).fetchone() is not None
 
 
 def _row_to_project(row: sqlite3.Row) -> Project:

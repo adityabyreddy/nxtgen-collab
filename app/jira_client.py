@@ -106,6 +106,20 @@ def fetch_project_issues(jira_project_url: str) -> list[dict]:
 
     return [_serialize_issue(issue, server_url) for issue in issues]
 
+
+def fetch_issue_snapshot(jira_project_url: str, issue_key: str) -> dict:
+    server_url = parse_server_url(jira_project_url)
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*-\d+", issue_key) or issue_key.split("-")[0].upper() != parse_project_key(jira_project_url):
+        raise JiraConfigError("Issue does not belong to this Jira project")
+    try:
+        issue = _client_for(server_url).issue(issue_key, fields="summary,description,assignee")
+    except JIRAError as exc:
+        raise JiraApiError(f"JIRA API request failed: {exc.text or exc}") from exc
+    fields = issue.raw["fields"]
+    assignee = fields.get("assignee") or {}
+    return {"key": issue.key, "title": fields.get("summary", ""),
+            "description": fields.get("description"), "assignee_id": assignee.get("accountId")}
+
 def fetch_assignable_users(
     issue_key: str,
     server_url: str,

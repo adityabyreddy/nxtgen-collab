@@ -19,3 +19,15 @@ docker-container:
 3. AI self-correction loop
 4. Secure GitHub webhook
 5. AI QA/Code Reviewer
+
+
+I wanted to create Login and signpu pages for the current nextgen collab project. 
+Requirements: 
+ - Login page, signup page. 
+ - role based access control(Users,Owners)
+ - Login page should contain(Email,Password).
+ - Signup page should contain(Required things like username, user emailid, password, re-enter password, role(User,Owner)).
+ - Follow Authentication,Validation rules for both the pages.
+
+
+

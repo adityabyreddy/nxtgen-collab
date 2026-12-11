@@ -58,6 +58,7 @@
                     <th>Priority</th>
                     <th>Assignee</th>
                     <th>Reporter</th>
+                    <th>Plan</th>
                 </tr>
             </thead>
 
@@ -66,7 +67,28 @@
     </div>
 </div>
 
+<div class="card mt-3 d-none" id="plan-card">
+    <div class="card-header fw-semibold">Implementation plan</div>
+    <div class="card-body"><div id="plan-status" class="mb-2"></div><pre id="plan-content" class="text-wrap mb-0"></pre></div>
+</div>
+
 <script>
+async function showPlan(issueKey, generate) {
+    const card = document.getElementById('plan-card');
+    const status = document.getElementById('plan-status');
+    const content = document.getElementById('plan-content');
+    card.classList.remove('d-none');
+    status.textContent = generate ? 'Generating plan…' : 'Loading plan…';
+    content.textContent = '';
+    try {
+        const response = await fetch(`/api/projects/{{ project.id }}/issues/${encodeURIComponent(issueKey)}/plan`, {method: generate ? 'POST' : 'GET'});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || 'Request failed');
+        if (!result) { status.textContent = 'No plan yet.'; return; }
+        status.textContent = `${issueKey} · Revision ${result.revision} · ${result.status}${result.base_sha ? ' · Base ' + result.base_sha : ''}`;
+        content.textContent = result.error || (result.plan ? JSON.stringify(result.plan, null, 2) : '');
+    } catch (error) { status.textContent = error.message; }
+}
 const priorityBadge = (priority) => {
     const p = (priority || '').toLowerCase();
 
@@ -398,9 +420,11 @@ async function loadIssues() {
             const assigneeCell =
                 document.createElement('td');
 
-            assigneeCell.appendChild(
-                createAssigneeDropdown(issue)
-            );
+            {% if current_user.role.value == 'owner' %}
+            assigneeCell.appendChild(createAssigneeDropdown(issue));
+            {% else %}
+            assigneeCell.textContent = issue.assignee || 'Unassigned';
+            {% endif %}
 
             /*
              * Reporter
@@ -417,6 +441,17 @@ async function loadIssues() {
             row.appendChild(priorityCell);
             row.appendChild(assigneeCell);
             row.appendChild(reporterCell);
+            const planCell = document.createElement('td');
+            const generate = document.createElement('button');
+            generate.className = 'btn btn-sm btn-github me-1';
+            generate.textContent = 'Generate plan';
+            generate.addEventListener('click', () => showPlan(issue.key, true));
+            const view = document.createElement('button');
+            view.className = 'btn btn-sm btn-outline-secondary';
+            view.textContent = 'View';
+            view.addEventListener('click', () => showPlan(issue.key, false));
+            planCell.append(generate, view);
+            row.appendChild(planCell);
 
             body.appendChild(row);
         });
