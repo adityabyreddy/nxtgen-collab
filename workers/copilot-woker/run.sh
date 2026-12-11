@@ -11,27 +11,24 @@ git config --global user.email "ai-dev-bot@nxtgencollab.com"
 : "${TASK_ID:?TASK_ID is required}"
 : "${TASK_TITLE:?TASK_TITLE is required}"
 : "${TASK_DESCRIPTION:?TASK_DESCRIPTION is required}"
+: "${GIT_REPO_URL:?GIT_REPO_URL is required}"
 
-cat > /opt/task.json <<EOF
-{
-  "id": "$TASK_ID",
-  "title": "$TASK_TITLE",
-  "description": "$TASK_DESCRIPTION"
-}
-EOF
+jq -n \
+  --arg id "$TASK_ID" \
+  --arg title "$TASK_TITLE" \
+  --arg description "$TASK_DESCRIPTION" \
+  '{id: $id, title: $title, description: $description}' > /opt/task.json
 
 echo "Task information populated dynamically."
 echo "Task ID: $TASK_ID"
 echo "Task Title: $TASK_TITLE"
 
 echo "Step-1(Start): Cloning the repository..."
-gh repo clone adityabyreddy/goal-manager $PROJECT_WORKDIR
+gh auth setup-git
+git clone "$GIT_REPO_URL" "$PROJECT_WORKDIR"
 
-# TODO: Construct the URL dynamically based on the given project
-git remote set-url origin https://x-access-token:$GH_TOKEN@github.com/adityabyreddy/goal-manager.git
-
-git branch feat/$TASK_ID
-git checkout feat/$TASK_ID
+cd "$PROJECT_WORKDIR"
+git checkout -b "feat/$TASK_ID"
 git status
 echo "Step-1(End): Repository cloned."
 

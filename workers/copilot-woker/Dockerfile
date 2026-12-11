@@ -7,18 +7,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     git \
     ca-certificates \
-    jq
+    jq \
+    gh \
+    nodejs \
+    npm && \
+    npm install --global @github/copilot
 
-COPY gh /bin/
-
-COPY copilot /bin/
-
-COPY copilot-woker/run.sh /opt/run.sh
+COPY run.sh /opt/run.sh
 
 
 RUN chmod +x /opt/run.sh && \
-    chmod +x /bin/gh && \
-    chmod +x /bin/copilot && \
     mkdir -p $PROJECT_WORKDIR && \
     rm -rf /var/lib/apt/lists/*
 

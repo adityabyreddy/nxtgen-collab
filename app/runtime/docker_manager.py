@@ -20,11 +20,13 @@ class DockerManager:
         task_id: str,
         task_title: str,
         task_description: str,
+        git_repo_url: str,
     ):
         environment = {
             "TASK_ID": task_id,
             "TASK_TITLE": task_title,
             "TASK_DESCRIPTION": task_description,
+            "GIT_REPO_URL": git_repo_url,
             "GH_TOKEN": os.getenv("GH_TOKEN"),
             "COPILOT_GITHUB_TOKEN": os.getenv("COPILOT_GITHUB_TOKEN"),
         }
